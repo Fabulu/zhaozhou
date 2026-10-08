@@ -1,0 +1,334 @@
+{
+  "island_war.scenario.json": {
+    "cold_control": {
+      "drag_back_60s": {
+        "max_ms": 112.3161,
+        "mean_ms": 73.18474458333331,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 73.6155,
+        "p95_ms": 101.0293
+      },
+      "head_hash": 8926561409679492347,
+      "hold_back_4s": {
+        "max_ms": 108.2299,
+        "mean_ms": 72.19628374999999,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 77.4358,
+        "p95_ms": 100.4598
+      },
+      "memory": {
+        "evicted": 0,
+        "hot_window_s": 0.0,
+        "journal_live_mb": 0.0,
+        "journal_pool_mb": 0.0,
+        "key_mb": 0.00016021728515625,
+        "keys": 0,
+        "saves": 0,
+        "tape_mb": 28.025693893432617
+      },
+      "random_scrub_60s": {
+        "max_ms": 118.1015,
+        "mean_ms": 78.59715750000004,
+        "n": 200,
+        "off_hash": 0,
+        "p50_ms": 80.0035,
+        "p95_ms": 106.2435
+      },
+      "record_ms_per_tick": 0.7100679722222222,
+      "seeks": {
+        "cold": 782,
+        "forward": 4,
+        "hot": 0,
+        "refused": 0,
+        "resim_ticks": 33263,
+        "verify_failed": 0
+      },
+      "tap_back_1tick": {
+        "max_ms": 103.3642,
+        "mean_ms": 73.68560916666664,
+        "n": 120,
+        "off_hash": 0,
+        "p50_ms": 76.2292,
+        "p95_ms": 98.033
+      }
+    },
+    "head_hash_equal": true,
+    "hot": {
+      "drag_back_60s": {
+        "max_ms": 115.3547,
+        "mean_ms": 18.88506666666667,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 2.2111,
+        "p95_ms": 106.6401
+      },
+      "head_hash": 8926561409679492347,
+      "hold_back_4s": {
+        "max_ms": 107.9641,
+        "mean_ms": 2.905765833333333,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 2.1376,
+        "p95_ms": 4.0188
+      },
+      "memory": {
+        "evicted": 1658,
+        "hot_window_s": 14.1,
+        "journal_live_mb": 0.045764923095703125,
+        "journal_pool_mb": 0.13731002807617188,
+        "key_mb": 31.744705200195313,
+        "keys": 142,
+        "saves": 1800,
+        "tape_mb": 28.025693893432617
+      },
+      "random_scrub_60s": {
+        "max_ms": 122.2193,
+        "mean_ms": 77.28722699999999,
+        "n": 200,
+        "off_hash": 0,
+        "p50_ms": 80.044,
+        "p95_ms": 108.4573
+      },
+      "record_ms_per_tick": 0.8173212685185185,
+      "seeks": {
+        "cold": 233,
+        "forward": 8,
+        "hot": 545,
+        "refused": 0,
+        "resim_ticks": 13132,
+        "verify_failed": 0
+      },
+      "tap_back_1tick": {
+        "max_ms": 119.3614,
+        "mean_ms": 3.2965216666666666,
+        "n": 120,
+        "off_hash": 0,
+        "p50_ms": 2.3867,
+        "p95_ms": 4.0517
+      }
+    },
+    "hot_nologs": {
+      "drag_back_60s": {
+        "max_ms": 130.0194,
+        "mean_ms": 18.976115833333335,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 2.0124,
+        "p95_ms": 109.4995
+      },
+      "head_hash": 8926561409679492347,
+      "hold_back_4s": {
+        "max_ms": 8.6854,
+        "mean_ms": 1.9159529166666671,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 1.9189,
+        "p95_ms": 3.6215
+      },
+      "memory": {
+        "evicted": 1602,
+        "hot_window_s": 19.7,
+        "journal_live_mb": 0.053238868713378906,
+        "journal_pool_mb": 0.1445178985595703,
+        "key_mb": 31.882102966308594,
+        "keys": 198,
+        "saves": 1800,
+        "tape_mb": 28.025693893432617
+      },
+      "random_scrub_60s": {
+        "max_ms": 121.8848,
+        "mean_ms": 76.86905949999998,
+        "n": 200,
+        "off_hash": 0,
+        "p50_ms": 79.4351,
+        "p95_ms": 107.9243
+      },
+      "record_ms_per_tick": 0.8349216296296296,
+      "seeks": {
+        "cold": 231,
+        "forward": 8,
+        "hot": 547,
+        "refused": 0,
+        "resim_ticks": 13000,
+        "verify_failed": 0
+      },
+      "tap_back_1tick": {
+        "max_ms": 112.0985,
+        "mean_ms": 3.0743924999999996,
+        "n": 120,
+        "off_hash": 0,
+        "p50_ms": 2.1111,
+        "p95_ms": 3.8438
+      }
+    },
+    "ticks": 10800
+  },
+  "twin_island.scenario.json": {
+    "cold_control": {
+      "drag_back_60s": {
+        "max_ms": 74.583,
+        "mean_ms": 56.24133083333333,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 55.8339,
+        "p95_ms": 68.7526
+      },
+      "head_hash": 5924405460555891004,
+      "hold_back_4s": {
+        "max_ms": 83.599,
+        "mean_ms": 56.17581208333334,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 59.9962,
+        "p95_ms": 73.1326
+      },
+      "memory": {
+        "evicted": 0,
+        "hot_window_s": 0.0,
+        "journal_live_mb": 0.0,
+        "journal_pool_mb": 0.0,
+        "key_mb": 0.00016021728515625,
+        "keys": 0,
+        "saves": 0,
+        "tape_mb": 6.817203521728516
+      },
+      "random_scrub_60s": {
+        "max_ms": 91.9884,
+        "mean_ms": 57.477999499999996,
+        "n": 200,
+        "off_hash": 0,
+        "p50_ms": 58.0088,
+        "p95_ms": 72.6188
+      },
+      "record_ms_per_tick": 0.28776899074074075,
+      "seeks": {
+        "cold": 782,
+        "forward": 4,
+        "hot": 0,
+        "refused": 0,
+        "resim_ticks": 33263,
+        "verify_failed": 0
+      },
+      "tap_back_1tick": {
+        "max_ms": 83.4668,
+        "mean_ms": 60.46342416666668,
+        "n": 120,
+        "off_hash": 0,
+        "p50_ms": 59.6952,
+        "p95_ms": 78.2137
+      }
+    },
+    "head_hash_equal": true,
+    "hot": {
+      "drag_back_60s": {
+        "max_ms": 75.9772,
+        "mean_ms": 11.601939583333335,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 0.758,
+        "p95_ms": 67.0179
+      },
+      "head_hash": 5924405460555891004,
+      "hold_back_4s": {
+        "max_ms": 2.6652,
+        "mean_ms": 0.7434704166666669,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 0.7294,
+        "p95_ms": 1.4344
+      },
+      "memory": {
+        "evicted": 0,
+        "hot_window_s": 179.9,
+        "journal_live_mb": 0.2041330337524414,
+        "journal_pool_mb": 0.2041339874267578,
+        "key_mb": 6.959442138671875,
+        "keys": 1800,
+        "saves": 1800,
+        "tape_mb": 6.817203521728516
+      },
+      "random_scrub_60s": {
+        "max_ms": 87.2145,
+        "mean_ms": 58.55994700000003,
+        "n": 200,
+        "off_hash": 0,
+        "p50_ms": 60.9156,
+        "p95_ms": 73.8961
+      },
+      "record_ms_per_tick": 0.2819253333333333,
+      "seeks": {
+        "cold": 231,
+        "forward": 8,
+        "hot": 547,
+        "refused": 0,
+        "resim_ticks": 13000,
+        "verify_failed": 0
+      },
+      "tap_back_1tick": {
+        "max_ms": 66.7788,
+        "mean_ms": 1.4040725,
+        "n": 120,
+        "off_hash": 0,
+        "p50_ms": 0.8328,
+        "p95_ms": 1.5402
+      }
+    },
+    "hot_nologs": {
+      "drag_back_60s": {
+        "max_ms": 70.2745,
+        "mean_ms": 11.464729583333334,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 0.7689,
+        "p95_ms": 66.7231
+      },
+      "head_hash": 5924405460555891004,
+      "hold_back_4s": {
+        "max_ms": 1.8068,
+        "mean_ms": 0.7094699999999998,
+        "n": 240,
+        "off_hash": 0,
+        "p50_ms": 0.7264,
+        "p95_ms": 1.3263
+      },
+      "memory": {
+        "evicted": 0,
+        "hot_window_s": 179.9,
+        "journal_live_mb": 0.2041330337524414,
+        "journal_pool_mb": 0.2041339874267578,
+        "key_mb": 6.95257568359375,
+        "keys": 1800,
+        "saves": 1800,
+        "tape_mb": 6.817203521728516
+      },
+      "random_scrub_60s": {
+        "max_ms": 78.619,
+        "mean_ms": 58.035784999999976,
+        "n": 200,
+        "off_hash": 0,
+        "p50_ms": 60.7624,
+        "p95_ms": 72.2856
+      },
+      "record_ms_per_tick": 0.28266277777777776,
+      "seeks": {
+        "cold": 231,
+        "forward": 8,
+        "hot": 547,
+        "refused": 0,
+        "resim_ticks": 13000,
+        "verify_failed": 0
+      },
+      "tap_back_1tick": {
+        "max_ms": 74.7991,
+        "mean_ms": 1.500129166666667,
+        "n": 120,
+        "off_hash": 0,
+        "p50_ms": 0.8839,
+        "p95_ms": 1.6484
+      }
+    },
+    "ticks": 10800
+  }
+}
