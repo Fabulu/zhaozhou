@@ -27,7 +27,14 @@ function Get-Tree([int]$root) {
         $p = $stack.Pop()
         if ($out.Contains($p)) { continue }
         $out.Add($p)
-        foreach ($c in $all | Where-Object { $_.ParentProcessId -eq $p -and $_.ProcessId -ne $p }) { $stack.Push([int]$c.ProcessId) }
+        # A child must be YOUNGER than its parent. Windows reuses PIDs, so a long-lived process whose real
+        # parent died keeps a stale ParentProcessId that can equal a newer process's PID. Without this check
+        # (2026-11-14) a lane's tree kill closed the owner's two Photos.exe windows.
+        $pp = $all | Where-Object { $_.ProcessId -eq $p } | Select-Object -First 1
+        foreach ($c in $all | Where-Object { $_.ParentProcessId -eq $p -and $_.ProcessId -ne $p -and
+                (-not $pp -or -not $pp.CreationDate -or ($_.CreationDate -and $_.CreationDate -ge $pp.CreationDate)) }) {
+            $stack.Push([int]$c.ProcessId)
+        }
     }
     return $out
 }
