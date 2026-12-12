@@ -1,0 +1,104 @@
+"""PreToolUse hook on Agent: a lane may start ONLY from a docket row, and ONLY while fewer than 15 agents are live.
+
+Owner, 2026-12-12 (second time in a week, after 36 agents were live): "Every ask goes only on the docket. You fill
+your max lanes from the docket. This is law, not a suggestion." / "your notes are obviously not the right place
+to put it then". Prose in START-HERE and memory lost to the pull of turning each chat ask into a lane at once, so
+this is enforced like fit-running-stop-guard.ps1 and slots-full-stop-guard.py.
+
+Rules, checked on every Agent call from the coordinator:
+  1. the prompt carries `DOCKET-ROW: <id>` and `| <id> |` is a row in _lane-notes\\DOCKET.md (rows go on the
+     docket FIRST; the lane is filled from it, never straight from chat);
+  2. live agents (counted from the transcript, waiting-on-background-work counts as live) are under CAP.
+Exempt: the current integ train (description starts with integ / integcatch; "the current integ's agents are
+extra"), and read-only helpers (Explore, web-fetch, claude-code-guide, Plan). Subagents spawning helpers are
+not the coordinator and pass (no transcript launches seen).
+Self-test: python spawn-from-docket-guard.py --count <transcript.jsonl>
+"""
+import json
+import os
+import re
+import sys
+
+CAP = 15
+HERE = os.path.dirname(os.path.abspath(__file__))
+DOCKET = os.path.normpath(os.path.join(HERE, "..", "..", "..", "_lane-notes", "DOCKET.md"))
+ID = r"[a-f0-9]{17}"
+LAUNCH = re.compile(r"Async agent launched successfully.{0,400}?agentId: (" + ID + ")")
+NOTE = re.compile(r"<task-id>(" + ID + r")</task-id>.{0,600}?<status>(\w+)</status>.{0,300}?<summary>(.*?)</summary>")
+TASKLINE = re.compile(r"Task (" + ID + r") \(type: local_agent\) \(status: (\w+)\)")
+STILL = re.compile(r"Background agent \"[^\"]{0,200}\" \((" + ID + r")\) is still running")
+SEND = re.compile(r'"name":"SendMessage","input":\{[^}]*?"to":"(' + ID + ')"')
+EXEMPT_TYPES = {"Explore", "web-fetch", "claude-code-guide", "Plan", "statusline-setup"}
+INTEG = re.compile(r"^\s*integ", re.I)
+
+
+def count(path):
+    state = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"api-request-blob"' in line[:60]:
+                continue
+            for m in LAUNCH.finditer(line):
+                state[m.group(1)] = True
+            for m in SEND.finditer(line):
+                state[m.group(1)] = True
+            flat = line.replace("\\n", " ").replace('\\"', '"')
+            for m in NOTE.finditer(flat):
+                aid, status, summary = m.groups()
+                if aid in state and "waiting on its own background work" not in summary:
+                    state[aid] = False
+            for m in TASKLINE.finditer(flat):
+                if m.group(1) in state and m.group(2) in ("completed", "failed", "killed"):
+                    state[m.group(1)] = False
+            for m in STILL.finditer(flat):
+                state[m.group(1)] = True
+    return sorted(a for a, r in state.items() if r), len(state)
+
+
+def deny(reason):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                             "permissionDecisionReason": reason}}))
+    return 0
+
+
+def main():
+    if sys.argv[1:2] == ["--count"]:
+        running, seen = count(sys.argv[2])
+        print("live %d of %d seen: %s" % (len(running), seen, " ".join(running)))
+        return 0
+    try:
+        raw = sys.stdin.buffer.read().decode("utf-8", "replace").lstrip("﻿").strip()
+        data = json.loads(raw) if raw else {}
+    except Exception as e:
+        sys.stderr.write("spawn-from-docket-guard: bad stdin %r\n" % (e,))
+        return 0
+    if data.get("tool_name") != "Agent":
+        return 0
+    ti = data.get("tool_input") or {}
+    if ti.get("subagent_type") in EXEMPT_TYPES or INTEG.match(ti.get("description") or ""):
+        return 0
+    path = data.get("transcript_path") or ""
+    if not os.path.isfile(path):
+        return 0
+    running, seen = count(path)
+    if seen == 0:
+        return 0  # not the coordinator
+    m = re.search(r"DOCKET-ROW:\s*([A-Za-z0-9_.+-]+)", ti.get("prompt") or "")
+    if not m:
+        return deny("LAW (owner 2026-12-12): lanes start ONLY from the docket. Put the ask on _lane-notes\\DOCKET.md "
+                    "first, then spawn with `DOCKET-ROW: <id>` in the prompt. If no slot is free, the row waits.")
+    rid = m.group(1)
+    try:
+        docket = open(DOCKET, encoding="utf-8", errors="replace").read()
+    except Exception as e:
+        return deny("spawn-from-docket-guard cannot read DOCKET.md (%r); not spawning blind." % (e,))
+    if not re.search(r"^\|\s*" + re.escape(rid) + r"\s*\|", docket, re.M):
+        return deny("DOCKET-ROW %s is not a row in DOCKET.md. Add the row first (verbatim ask), then fill from it." % rid)
+    if len(running) >= CAP:
+        return deny("SLOTS FULL: %d agents live (cap %d, waiting-on-background counts). Row %s stays on the docket "
+                    "until one finishes." % (len(running), CAP, rid))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
