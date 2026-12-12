@@ -9,6 +9,8 @@ Rules, checked on every Agent call from the coordinator:
   1. the prompt carries `DOCKET-ROW: <id>` and `| <id> |` is a row in _lane-notes\\DOCKET.md (rows go on the
      docket FIRST; the lane is filled from it, never straight from chat);
   2. live agents (counted from the transcript, waiting-on-background-work counts as live) are under CAP.
+Owner override (owner 2026-12-12: "hook needs to let it through if I explicitly ask"): the prompt carries
+`OWNER-NOW: "<words>"` quoting his NEWEST prompt word for word; the hook checks the quote is really there.
 Exempt: the current integ train (description starts with integ / integcatch; "the current integ's agents are
 extra"), and read-only helpers (Explore, web-fetch, claude-code-guide, Plan). Subagents spawning helpers are
 not the coordinator and pass (no transcript launches seen).
@@ -55,6 +57,32 @@ def count(path):
     return sorted(a for a, r in state.items() if r), len(state)
 
 
+def norm(s):
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def last_owner_text(path):
+    """Text of the newest real user prompt (not tool results, not task notifications)."""
+    last = ""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"type":"user"' not in line or '"tool_result"' in line or "task-notification" in line:
+                continue
+            try:
+                c = json.loads(line).get("message", {}).get("content")
+            except Exception:
+                continue
+            if isinstance(c, str):
+                text = c
+            elif isinstance(c, list):
+                text = " ".join(p.get("text", "") for p in c if isinstance(p, dict) and p.get("type") == "text")
+            else:
+                continue
+            if text.strip() and "<system-reminder>" not in text[:40]:
+                last = text
+    return last
+
+
 def deny(reason):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                              "permissionDecisionReason": reason}}))
@@ -83,6 +111,13 @@ def main():
     running, seen = count(path)
     if seen == 0:
         return 0  # not the coordinator
+    ov = re.search(r'OWNER-NOW:\s*"([^"]{8,})"', ti.get("prompt") or "")
+    if ov:
+        said = last_owner_text(path)
+        if norm(ov.group(1)) in norm(said):
+            return 0  # the owner explicitly asked for this, in his own newest message
+        return deny("OWNER-NOW quote is not in the owner's newest message. The override is only for an explicit "
+                    "owner ask, quoted word for word from his latest prompt.")
     m = re.search(r"DOCKET-ROW:\s*([A-Za-z0-9_.+-]+)", ti.get("prompt") or "")
     if not m:
         return deny("LAW (owner 2026-12-12): lanes start ONLY from the docket. Put the ask on _lane-notes\\DOCKET.md "
