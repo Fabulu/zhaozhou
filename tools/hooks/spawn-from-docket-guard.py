@@ -45,11 +45,33 @@ EXEMPT_TYPES = {"Explore", "web-fetch", "claude-code-guide", "Plan", "statusline
 INTEG = re.compile(r"^\s*integ", re.I)
 
 
+TS = re.compile(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
+
+
+def boot_utc():
+    """Last boot, as a naive UTC ISO string. Agents launched before it died with the machine (2026-12-13: after
+    the 09:17 restart the guard counted 32 'live' agents, every one of them killed by the reboot)."""
+    try:
+        import ctypes, datetime
+        ms = ctypes.windll.kernel32.GetTickCount64
+        ms.restype = ctypes.c_ulonglong
+        b = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - datetime.timedelta(milliseconds=ms())
+        return b.strftime("%Y-%m-%dT%H:%M:%S")
+    except Exception:
+        return ""
+
+
 def count(path):
     state = {}
+    boot = boot_utc()
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             if '"api-request-blob"' in line[:60]:
+                continue
+            t = TS.search(line[:400]) or TS.search(line)
+            if boot and t and t.group(1) < boot:
+                for m in LAUNCH.finditer(line):
+                    state[m.group(1)] = False  # launched before the last boot: dead
                 continue
             for m in LAUNCH.finditer(line):
                 state[m.group(1)] = True
