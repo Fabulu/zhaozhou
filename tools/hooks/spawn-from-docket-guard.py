@@ -63,6 +63,7 @@ def boot_utc():
 
 def count(path):
     state = {}
+    integ = set()
     boot = boot_utc()
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -80,6 +81,8 @@ def count(path):
             flat = line.replace("\\n", " ").replace('\\"', '"')
             for m in NOTE.finditer(flat):
                 aid, status, summary = m.groups()
+                if re.match(r'Agent "(resume\d?\s+)?integ', summary):
+                    integ.add(aid)  # "the current integ's agents are extra": never count against the cap
                 if aid in state and "waiting on its own background work" not in summary:
                     state[aid] = False
             for m in TASKLINE.finditer(flat):
@@ -89,7 +92,7 @@ def count(path):
                     state[m.group(1)] = False
             for m in STILL.finditer(flat):
                 state[m.group(1)] = True
-    return sorted(a for a, r in state.items() if r), len(state)
+    return sorted(a for a, r in state.items() if r and a not in integ), len(state)
 
 
 def norm(s):
