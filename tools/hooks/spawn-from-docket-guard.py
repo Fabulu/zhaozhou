@@ -23,6 +23,17 @@ import sys
 
 CAP = 15
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Owner-granted temporary raise: _lane-notes\agent-cap-override.txt = "<cap> <ISO end time>", e.g.
+# "30 2026-12-13T06:00" (owner 2026-12-13 04:5x: "you get 30 open lanes until 6:00, then you have to
+# throttle down again"). Ignored once the end time has passed, so the cap falls back to 15 by itself.
+try:
+    import datetime as _dt
+    with open(os.path.normpath(os.path.join(HERE, "..", "..", "..", "_lane-notes", "agent-cap-override.txt"))) as _f:
+        _cap, _until = _f.read().split()[:2]
+    if _dt.datetime.now() < _dt.datetime.fromisoformat(_until):
+        CAP = int(_cap)
+except Exception:
+    pass
 DOCKET = os.path.normpath(os.path.join(HERE, "..", "..", "..", "_lane-notes", "DOCKET.md"))
 ID = r"[a-f0-9]{17}"
 LAUNCH = re.compile(r"Async agent launched successfully.{0,400}?agentId: (" + ID + ")")
