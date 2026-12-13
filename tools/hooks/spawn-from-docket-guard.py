@@ -83,7 +83,9 @@ def count(path):
                 if aid in state and "waiting on its own background work" not in summary:
                     state[aid] = False
             for m in TASKLINE.finditer(flat):
-                if m.group(1) in state and m.group(2) in ("completed", "failed", "killed"):
+                if m.group(1) in state and m.group(2) in ("failed", "killed"):
+                    # not "completed": the harness lists agents WAITING on background work as completed too
+                    # (2026-12-13: 8 waiting lanes vanished from the count); their own "finished" note retires them
                     state[m.group(1)] = False
             for m in STILL.finditer(flat):
                 state[m.group(1)] = True
