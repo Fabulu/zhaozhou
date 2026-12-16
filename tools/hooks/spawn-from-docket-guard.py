@@ -1,4 +1,4 @@
-"""PreToolUse hook on Agent: a lane may start ONLY from a docket row, and ONLY while fewer than 15 agents are live.
+"""PreToolUse hook on Agent: a lane may start ONLY from a docket row, and ONLY while fewer than 12 agents are live.
 
 Owner, 2026-12-12 (second time in a week, after 36 agents were live): "Every ask goes only on the docket. You fill
 your max lanes from the docket. This is law, not a suggestion." / "your notes are obviously not the right place
@@ -21,11 +21,11 @@ import os
 import re
 import sys
 
-CAP = 15
+CAP = 12
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Owner-granted temporary raise: _lane-notes\agent-cap-override.txt = "<cap> <ISO end time>", e.g.
 # "30 2026-12-13T06:00" (owner 2026-12-13 04:5x: "you get 30 open lanes until 6:00, then you have to
-# throttle down again"). Ignored once the end time has passed, so the cap falls back to 15 by itself.
+# throttle down again"). Ignored once the end time has passed, so the cap falls back to 12 by itself.
 try:
     import datetime as _dt
     with open(os.path.normpath(os.path.join(HERE, "..", "..", "..", "_lane-notes", "agent-cap-override.txt"))) as _f:
@@ -40,6 +40,7 @@ LAUNCH = re.compile(r"Async agent launched successfully.{0,400}?agentId: (" + ID
 NOTE = re.compile(r"<task-id>(" + ID + r")</task-id>.{0,600}?<status>(\w+)</status>.{0,300}?<summary>(.*?)</summary>")
 TASKLINE = re.compile(r"Task (" + ID + r") \(type: local_agent\) \(status: (\w+)\)")
 STILL = re.compile(r"Background agent \"[^\"]{0,200}\" \((" + ID + r")\) is still running")
+LIVELIST = re.compile(r"- (" + ID + r") · subagent ·")  # goal check-in: "- <id> · subagent · desc"
 SEND = re.compile(r'"name":"SendMessage","input":\{[^}]*?"to":"(' + ID + ')"')
 EXEMPT_TYPES = {"Explore", "web-fetch", "claude-code-guide", "Plan", "statusline-setup"}
 INTEG = re.compile(r"^\s*integ", re.I)
@@ -86,10 +87,15 @@ def count(path):
                 if aid in state and "waiting on its own background work" not in summary:
                     state[aid] = False
             for m in TASKLINE.finditer(flat):
-                if m.group(1) in state and m.group(2) in ("failed", "killed"):
-                    # not "completed": the harness lists agents WAITING on background work as completed too
-                    # (2026-12-13: 8 waiting lanes vanished from the count); their own "finished" note retires them
+                if m.group(1) in state and m.group(2) in ("failed", "killed", "completed"):
+                    # 2026-12-16 (owner: "please fix this"): "completed" retires too. The harness's notice no longer
+                    # carries a <summary>, so NOTE never matched and every finished lane stayed "live" forever
+                    # (23 counted with 1 running). A lane that is really waiting on background work shows up again
+                    # in the goal check-in's live list (LIVELIST below) or a "still running" line, which re-arms it.
                     state[m.group(1)] = False
+            for m in LIVELIST.finditer(flat):
+                if m.group(1) in state:
+                    state[m.group(1)] = True
             for m in STILL.finditer(flat):
                 state[m.group(1)] = True
     return sorted(a for a, r in state.items() if r and a not in integ), len(state)
