@@ -66,6 +66,7 @@ def boot_utc():
 def count(path):
     state = {}
     integ = set()
+    waiting = set()
     boot = boot_utc()
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -85,10 +86,16 @@ def count(path):
                 aid, status, summary = m.groups()
                 if re.match(r'Agent "(resume\d?\s+)?integ', summary):
                     integ.add(aid)  # "the current integ's agents are extra": never count against the cap
-                if aid in state and "waiting on its own background work" not in summary:
+                if aid in state and "waiting on its own background work" in summary:
+                    # 2026-12-16 (owner counted 14 live, the guard 5): a lane parked on its own build is LIVE. Its bare
+                    # "status: completed" task line must not retire it; only a real finish notice or a stop does.
+                    state[aid] = True
+                    waiting.add(aid)
+                elif aid in state:
                     state[aid] = False
+                    waiting.discard(aid)
             for m in TASKLINE.finditer(flat):
-                if m.group(1) in state and m.group(2) in ("failed", "killed", "completed"):
+                if m.group(1) in state and (m.group(2) in ("failed", "killed") or (m.group(2) == "completed" and m.group(1) not in waiting)):
                     # 2026-12-16 (owner: "please fix this"): "completed" retires too. The harness's notice no longer
                     # carries a <summary>, so NOTE never matched and every finished lane stayed "live" forever
                     # (23 counted with 1 running). A lane that is really waiting on background work shows up again
@@ -99,6 +106,7 @@ def count(path):
                 # never gets a "killed" notice, so it stayed "live" and blocked the owner's PRIO 1 redo.
                 if m.group(1) in state:
                     state[m.group(1)] = False
+                    waiting.discard(m.group(1))
             for m in LIVELIST.finditer(flat):
                 if m.group(1) in state:
                     state[m.group(1)] = True
