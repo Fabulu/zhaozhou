@@ -40,6 +40,7 @@ LAUNCH = re.compile(r"Async agent launched successfully.{0,400}?agentId: (" + ID
 NOTE = re.compile(r"<task-id>(" + ID + r")</task-id>.{0,600}?<status>(\w+)</status>.{0,300}?<summary>(.*?)</summary>")
 TASKLINE = re.compile(r"Task (" + ID + r") \(type: local_agent\) \(status: (\w+)\)")
 STILL = re.compile(r"Background agent \"[^\"]{0,200}\" \((" + ID + r")\) is still running")
+STOPPED = re.compile(r"Successfully stopped task: (" + ID + r") \(")  # TaskStop's own result line
 LIVELIST = re.compile(r"- (" + ID + r") · subagent ·")  # goal check-in: "- <id> · subagent · desc"
 SEND = re.compile(r'"name":"SendMessage","input":\{[^}]*?"to":"(' + ID + ')"')
 EXEMPT_TYPES = {"Explore", "web-fetch", "claude-code-guide", "Plan", "statusline-setup"}
@@ -92,6 +93,11 @@ def count(path):
                     # carries a <summary>, so NOTE never matched and every finished lane stayed "live" forever
                     # (23 counted with 1 running). A lane that is really waiting on background work shows up again
                     # in the goal check-in's live list (LIVELIST below) or a "still running" line, which re-arms it.
+                    state[m.group(1)] = False
+            for m in STOPPED.finditer(flat):
+                # 2026-12-16 (owner: "And fix the guard, holy moly"): a lane the coordinator stopped with TaskStop
+                # never gets a "killed" notice, so it stayed "live" and blocked the owner's PRIO 1 redo.
+                if m.group(1) in state:
                     state[m.group(1)] = False
             for m in LIVELIST.finditer(flat):
                 if m.group(1) in state:
