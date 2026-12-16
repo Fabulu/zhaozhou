@@ -44,7 +44,9 @@ STOPPED = re.compile(r"Successfully stopped task: (" + ID + r") \(")  # TaskStop
 LIVELIST = re.compile(r"- (" + ID + r") · subagent ·")  # goal check-in: "- <id> · subagent · desc"
 SEND = re.compile(r'"name":"SendMessage","input":\{[^}]*?"to":"(' + ID + ')"')
 EXEMPT_TYPES = {"Explore", "web-fetch", "claude-code-guide", "Plan", "statusline-setup"}
-INTEG = re.compile(r"^\s*integ", re.I)
+# 2026-12-16 owner: "these agents get extra slots, they don't build and all": read-only RESEARCH agents (description starts
+# with "research", no builds) are extra like the train's.
+INTEG = re.compile(r"^\s*(integ|research\b)", re.I)
 
 
 TS = re.compile(r'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
@@ -84,7 +86,7 @@ def count(path):
             flat = line.replace("\\n", " ").replace('\\"', '"')
             for m in NOTE.finditer(flat):
                 aid, status, summary = m.groups()
-                if re.match(r'Agent "(resume\d?\s+)?integ', summary):
+                if re.match(r'Agent "(resume\d?\s+)?(integ|research\b)', summary):
                     integ.add(aid)  # "the current integ's agents are extra": never count against the cap
                 if aid in state and "waiting on its own background work" in summary:
                     # 2026-12-16 (owner counted 14 live, the guard 5): a lane parked on its own build is LIVE. Its bare
