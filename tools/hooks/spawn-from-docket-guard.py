@@ -121,11 +121,16 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def last_owner_text(path):
-    """Text of the newest real user prompt (not tool results, not task notifications)."""
-    last = ""
+def last_owner_text(path, n=30):
+    """The owner's last n prompts, joined. 2026-12-17 owner: "fix the spawn guard to allow exceptions whenever I want
+    to" -- an extra lane granted a few messages back, or mid-turn, must pass too, not only the newest prompt."""
+    texts = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
+            if '"type":"user"' in line and "while you were working" in line:
+                # a mid-turn owner message rides on a tool result line, JSON-escaped
+                flat = line.replace("\\n", "\n").replace('\\"', '"')
+                texts.extend(re.findall(r"The user sent a new message while you were working:\n(.*?)\n\nThis is how", flat, re.S))
             if '"type":"user"' not in line or '"tool_result"' in line or "task-notification" in line:
                 continue
             try:
@@ -139,8 +144,16 @@ def last_owner_text(path):
             else:
                 continue
             if text.strip() and "<system-reminder>" not in text[:40]:
-                last = text
-    return last
+                texts.append(text)
+            # mid-turn owner messages ride inside reminders; keep the owner's words from those too
+            for q in re.findall(r"The user sent a new message while you were working:\n(.*?)\n\nThis is how", text, re.S):
+                texts.append(q)
+    seen, uniq = set(), []
+    for t in reversed(texts):  # the same reminder repeats on many lines: dedupe, newest first
+        if t not in seen:
+            seen.add(t)
+            uniq.append(t)
+    return "\n".join(uniq[:n])
 
 
 def deny(reason):
@@ -176,8 +189,8 @@ def main():
         said = last_owner_text(path)
         if norm(ov.group(1)) in norm(said):
             return 0  # the owner explicitly asked for this, in his own newest message
-        return deny("OWNER-NOW quote is not in the owner's newest message. The override is only for an explicit "
-                    "owner ask, quoted word for word from his latest prompt.")
+        return deny("OWNER-NOW quote is not in any of the owner's recent messages. Quote his words exactly, or mark "
+                    "the docket row OWNER-EXTRA with his words.")
     m = re.search(r"DOCKET-ROW:\s*([A-Za-z0-9_.+-]+)", ti.get("prompt") or "")
     if not m:
         return deny("LAW (owner 2026-12-12): lanes start ONLY from the docket. Put the ask on _lane-notes\\DOCKET.md "
@@ -189,6 +202,11 @@ def main():
         return deny("spawn-from-docket-guard cannot read DOCKET.md (%r); not spawning blind." % (e,))
     if not re.search(r"^\|\s*" + re.escape(rid) + r"\s*\|", docket, re.M):
         return deny("DOCKET-ROW %s is not a row in DOCKET.md. Add the row first (verbatim ask), then fill from it." % rid)
+    # Owner exception (2026-12-17 "fix the spawn guard to allow exceptions whenever I want to"): a docket row whose
+    # line carries OWNER-EXTRA (put there when the owner grants an extra lane, with his words) is over the cap.
+    row = re.search(r"^\|\s*" + re.escape(rid) + r"\s*\|.*$", docket, re.M)
+    if row and "OWNER-EXTRA" in row.group(0):
+        return 0
     if len(running) >= CAP:
         return deny("SLOTS FULL: %d agents live (cap %d, waiting-on-background counts). Row %s stays on the docket "
                     "until one finishes." % (len(running), CAP, rid))
