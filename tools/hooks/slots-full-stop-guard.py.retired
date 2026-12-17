@@ -1,3 +1,7 @@
+# RETIRED 2026-12-17 (guardretire1, from _lane-notes\reports\safeguard-audit1.md; owner 2026-12-17: "Our safeguards are
+# starting to ruin our productivity when they were initially supposed to help"). Never wired in ~/.claude/settings.json,
+# its CAP of 15 is stale (the agent cap is 12), and spawn-from-docket-guard.py plus the docket rules cover the same intent.
+# Renamed so no hook can point at it by accident. If the owner wants it back, set CAP to 12 first.
 """Stop hook: refuse to end the coordinator's turn while agent slots sit empty.
 
 Owner, 2026-11-29: "You failed to reach agent limit again. You get an F" / "Make sure this never happens again".
