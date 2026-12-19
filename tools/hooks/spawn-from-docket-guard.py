@@ -14,7 +14,8 @@ Owner override (owner 2026-12-12: "hook needs to let it through if I explicitly 
 Exempt: the current integ train (description starts with integ / integcatch; "the current integ's agents are
 extra"), and read-only helpers (Explore, web-fetch, claude-code-guide, Plan). Subagents spawning helpers are
 not the coordinator and pass (no transcript launches seen).
-Self-test: python spawn-from-docket-guard.py --count <transcript.jsonl>
+Self-test: python spawn-from-docket-guard.py --count <transcript.jsonl>  (all live agents; the integ / research ones, which
+the cap leaves out, are named separately)
 """
 import json
 import os
@@ -84,7 +85,11 @@ def count(path):
             for m in SEND.finditer(line):
                 state[m.group(1)] = True
             flat = line.replace("\\n", " ").replace('\\"', '"')
-            for m in NOTE.finditer(flat):
+            # integjobs1 2026-12-19: a tool result can QUOTE old notices and live lists (the coordinator searched its own
+            # transcript: 6 finished agents came back as live; a quoted "finished" would hide a live one). The real ones
+            # never arrive in a tool result, so those lines are not read for them.
+            quoted = '"type":"tool_result"' in line
+            for m in () if quoted else NOTE.finditer(flat):
                 aid, status, summary = m.groups()
                 if re.match(r'Agent "(resume\d?\s+)?(integ|research\b)', summary):
                     integ.add(aid)  # "the current integ's agents are extra": never count against the cap
@@ -96,7 +101,7 @@ def count(path):
                 elif aid in state:
                     state[aid] = False
                     waiting.discard(aid)
-            for m in TASKLINE.finditer(flat):
+            for m in () if quoted else TASKLINE.finditer(flat):
                 if m.group(1) in state and (m.group(2) in ("failed", "killed") or (m.group(2) == "completed" and m.group(1) not in waiting)):
                     # 2026-12-16 (owner: "please fix this"): "completed" retires too. The harness's notice no longer
                     # carries a <summary>, so NOTE never matched and every finished lane stayed "live" forever
@@ -109,12 +114,13 @@ def count(path):
                 if m.group(1) in state:
                     state[m.group(1)] = False
                     waiting.discard(m.group(1))
-            for m in LIVELIST.finditer(flat):
+            for m in () if quoted else LIVELIST.finditer(flat):
                 if m.group(1) in state:
                     state[m.group(1)] = True
             for m in STILL.finditer(flat):
                 state[m.group(1)] = True
-    return sorted(a for a, r in state.items() if r and a not in integ), len(state)
+    live = sorted(a for a, r in state.items() if r)
+    return [a for a in live if a not in integ], len(state), [a for a in live if a in integ]
 
 
 def norm(s):
@@ -164,8 +170,10 @@ def deny(reason):
 
 def main():
     if sys.argv[1:2] == ["--count"]:
-        running, seen = count(sys.argv[2])
-        print("live %d of %d seen: %s" % (len(running), seen, " ".join(running)))
+        # integjobs1 2026-12-19: it printed only the capped lanes, so a live integ looked dropped (11 shown, 12 live)
+        running, seen, extra = count(sys.argv[2])
+        print("live %d of %d seen: %d against the cap of %d: %s; %d extra (integ/research, not capped): %s" % (
+            len(running) + len(extra), seen, len(running), CAP, " ".join(running) or "-", len(extra), " ".join(extra) or "-"))
         return 0
     try:
         raw = sys.stdin.buffer.read().decode("utf-8", "replace").lstrip("﻿").strip()
@@ -181,7 +189,7 @@ def main():
     path = data.get("transcript_path") or ""
     if not os.path.isfile(path):
         return 0
-    running, seen = count(path)
+    running, seen, _extra = count(path)
     if seen == 0:
         return 0  # not the coordinator
     ov = re.search(r'OWNER-NOW:\s*"([^"]{8,})"', ti.get("prompt") or "")
